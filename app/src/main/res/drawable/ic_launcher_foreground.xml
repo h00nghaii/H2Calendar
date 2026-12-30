@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Golden Crescent Moon -->
+    <path
+        android:pathData="M54,24 C37.4,24 24,37.4 24,54 C24,70.6 37.4,84 54,84 C44.5,77.5 39,66.5 39,54 C39,41.5 44.5,30.5 54,24 Z"
+        android:fillColor="#FFD54F" />
+
+    <!-- Calendar Card Base -->
+    <path
+        android:pathData="M44,35 L72,35 A5,5 0 0 1 77,40 L77,71 A5,5 0 0 1 72,76 L44,76 A5,5 0 0 1 39,71 L39,40 A5,5 0 0 1 44,35 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Calendar Card Header (Ocean Blue) -->
+    <path
+        android:pathData="M44,35 L72,35 A5,5 0 0 1 77,40 L77,46 L39,46 L39,40 A5,5 0 0 1 44,35 Z"
+        android:fillColor="#0288D1" />
+
+    <!-- Header Binder Rings -->
+    <path
+        android:pathData="M47,32 L47,38 M69,32 L69,38"
+        android:strokeColor="#FFC107"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+
+    <!-- 'H2' Text / Symbol on Card (Ocean Blue) -->
+    <!-- Letter H -->
+    <path
+        android:pathData="M46,52 L46,68 M46,60 L54,60 M54,52 L54,68"
+        android:strokeColor="#0277BD"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Number 2 -->
+    <path
+        android:pathData="M60,54 C60,50.5 68.5,50.5 68.5,56 C68.5,61 60,63 60,68 L69.5,68"
+        android:strokeColor="#01579B"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Golden Star Accent -->
+    <path
+        android:pathData="M76,27 L77.5,31 L82,31.5 L78.5,34.5 L79.5,39 L76,36.5 L72.5,39 L73.5,34.5 L70,31.5 L74.5,31 Z"
+        android:fillColor="#FFC107" />
+</vector>

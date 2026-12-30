@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">H2Calendar</string>
+    <string name="widget_small_label">H2Calendar · Âm Lịch Gọn</string>
+    <string name="widget_today_label">H2Calendar · Hôm Nay &amp; Ngày Giỗ</string>
+</resources>

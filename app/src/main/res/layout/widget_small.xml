@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/widget_small_root" android:background="@drawable/widget_bg" android:padding="13.0dp" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:textSize="10.0sp" android:textStyle="bold" android:textColor="#ff4fc3f7" android:id="@id/tv_small_weekday" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="THỨ BA" />
+    <TextView android:textSize="11.0sp" android:textColor="#b0ffffff" android:id="@id/tv_small_solar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="29/12/2026" />
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+        <TextView android:textSize="44.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:id="@id/tv_small_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21" android:includeFontPadding="false" />
+        <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginStart="8.0dp">
+            <TextView android:textSize="13.0sp" android:textStyle="bold" android:textColor="#ffffffff" android:ellipsize="end" android:id="@id/tv_small_month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tháng 11" android:maxLines="1" />
+            <TextView android:textSize="10.5sp" android:textColor="#b0ffffff" android:ellipsize="end" android:id="@id/tv_small_year" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bính Ngọ 🐴" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:textSize="10.5sp" android:textStyle="bold" android:textColor="#c8ffffff" android:ellipsize="end" android:id="@id/tv_small_footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ngày Đinh Sửu" android:maxLines="1" />
+</LinearLayout>

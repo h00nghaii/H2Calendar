@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget root IDs -->
+    <item name="widget_today_root" type="id"/>
+    <item name="widget_small_root" type="id"/>
+    
+    <!-- Today Widget IDs -->
+    <item name="tv_lunar_day" type="id"/>
+    <item name="tv_lunar_month" type="id"/>
+    <item name="tv_solar_date" type="id"/>
+    <item name="tv_canchi" type="id"/>
+    <item name="tv_section_header" type="id"/>
+    <item name="row_1" type="id"/>
+    <item name="row_1_title" type="id"/>
+    <item name="row_1_sub" type="id"/>
+    <item name="row_1_badge" type="id"/>
+    <item name="row_2" type="id"/>
+    <item name="row_2_title" type="id"/>
+    <item name="row_2_sub" type="id"/>
+    <item name="row_2_badge" type="id"/>
+    <item name="row_3" type="id"/>
+    <item name="row_3_title" type="id"/>
+    <item name="row_3_sub" type="id"/>
+    <item name="row_3_badge" type="id"/>
+    
+    <!-- Bar Widget IDs -->
+    <item name="tv_bar_day" type="id"/>
+    <item name="tv_bar_month" type="id"/>
+    <item name="tv_bar_year" type="id"/>
+    <item name="tv_bar_solar" type="id"/>
+    <item name="tv_bar_next" type="id"/>
+    <item name="tv_bar_badge" type="id"/>
+    
+    <!-- Small Widget IDs -->
+    <item name="tv_small_weekday" type="id"/>
+    <item name="tv_small_solar" type="id"/>
+    <item name="tv_small_day" type="id"/>
+    <item name="tv_small_month" type="id"/>
+    <item name="tv_small_year" type="id"/>
+    <item name="tv_small_footer" type="id"/>
+</resources>
