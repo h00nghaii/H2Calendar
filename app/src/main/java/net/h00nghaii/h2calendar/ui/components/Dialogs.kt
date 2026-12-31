@@ -1,4 +1,4 @@
-﻿package net.h00nghaii.h2calendar.ui.components
+package net.h00nghaii.h2calendar.ui.components
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -266,12 +266,13 @@ fun MonthYearPickerDialog(
                 text = "Chọn nhanh Tháng / Năm",
                 color = palette.primaryText,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
+            val pickedYearCanChi = remember(pickedYear) {
+                CalendarGridBuilder.yearCanChiSummary(pickedYear)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.spaceMd)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -291,7 +292,7 @@ fun MonthYearPickerDialog(
                 }
 
                 Text(
-                    text = CalendarGridBuilder.yearCanChiSummary(pickedYear),
+                    text = pickedYearCanChi,
                     color = palette.oceanBlueText,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold

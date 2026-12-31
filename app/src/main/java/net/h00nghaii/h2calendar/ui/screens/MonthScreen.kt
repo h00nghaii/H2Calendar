@@ -1,4 +1,4 @@
-﻿package net.h00nghaii.h2calendar.ui.screens
+package net.h00nghaii.h2calendar.ui.screens
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,6 +78,8 @@ import net.h00nghaii.h2calendar.ui.components.ThemeToggleButton
 import net.h00nghaii.h2calendar.ui.theme.AppDimensions
 import net.h00nghaii.h2calendar.ui.theme.LocalH2CalendarPalette
 
+private val MONTH_WEEKDAY_LABELS = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
+
 @Composable
 fun MonthScreen(
     appState: AppState,
@@ -85,9 +87,18 @@ fun MonthScreen(
 ) {
     val palette = LocalH2CalendarPalette.current
     val monthModel = appState.displayedMonthModel()
-    val memorialsInMonth = MemorialCalculator.inMonth(appState.memorials, monthModel, appState.today)
+    val memorialsInMonth = remember(appState.memorials, monthModel, appState.today) {
+        MemorialCalculator.inMonth(appState.memorials, monthModel, appState.today)
+    }
+    val memorialsBySolar = remember(monthModel, appState.memorials) {
+        monthModel.days.associate { dayItem ->
+            dayItem.solar to appState.memorialsMatching(dayItem.solar, dayItem.lunar)
+        }
+    }
+    val upcomingMemorials = remember(appState.memorials, appState.today) {
+        MemorialCalculator.sortedUpcoming(appState.memorials, appState.today)
+    }
     val weeks = remember(monthModel) { monthModel.days.chunked(7) }
-    val weekdayLabels = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
 
     var showMonthYearPicker by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
@@ -147,11 +158,10 @@ fun MonthScreen(
                     ) {
                         Text(
                             text = "Tháng ${appState.displayedMonth}, ${appState.displayedYear}",
+                            modifier = Modifier.weight(1f, fill = false),
                             color = palette.primaryText,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            fontWeight = FontWeight.Bold
                         )
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -229,9 +239,7 @@ fun MonthScreen(
                     modifier = Modifier.weight(1f),
                     color = palette.subtleText,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -276,7 +284,7 @@ fun MonthScreen(
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        weekdayLabels.forEachIndexed { index, label ->
+                        MONTH_WEEKDAY_LABELS.forEachIndexed { index, label ->
                             Text(
                                 text = label,
                                 modifier = Modifier.weight(1f),
@@ -296,7 +304,7 @@ fun MonthScreen(
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             week.forEach { dayItem ->
-                                val matchingMemorials = appState.memorialsMatching(dayItem.solar, dayItem.lunar)
+                                val matchingMemorials = memorialsBySolar[dayItem.solar] ?: emptyList()
                                 val isSelected = dayItem.solar == appState.selectedDay.solar
                                 val isPulsing = dayItem.isToday && pulseToday
                                 DayCell(
@@ -351,7 +359,8 @@ fun MonthScreen(
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SelectedDayDetailCard(
                 dayItem = appState.selectedDay,
-                memorials = appState.memorialsMatching(appState.selectedDay.solar, appState.selectedDay.lunar),
+                memorials = memorialsBySolar[appState.selectedDay.solar]
+                    ?: appState.memorialsMatching(appState.selectedDay.solar, appState.selectedDay.lunar),
                 relativeLabel = appState.relativeDaysLabel(appState.selectedDay.solar)
             )
 
@@ -368,7 +377,7 @@ fun MonthScreen(
 
             UpcomingEventsCard(
                 today = appState.today,
-                upcomingMemorials = MemorialCalculator.sortedUpcoming(appState.memorials, appState.today),
+                upcomingMemorials = upcomingMemorials,
                 onSelectDate = { solar ->
                     appState.jumpToMonth(solar.year, solar.month, solar)
                 }
@@ -455,11 +464,21 @@ private fun DayCell(
     val isSolarObservance = item.holidays.any { it.kind == Holiday.Kind.SOLAR_OBSERVANCE }
     val emphasize = item.isToday || isSelected
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPulsing) 1.09f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
-        label = "todayPulse"
-    )
+    val cellModifier = if (item.isToday) {
+        val scale by animateFloatAsState(
+            targetValue = if (isPulsing) 1.09f else 1.0f,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+            label = "todayPulse"
+        )
+        modifier
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+    } else {
+        modifier.height(52.dp)
+    }
 
     val dots = buildList {
         if (matchingMemorials.isNotEmpty()) {
@@ -505,12 +524,7 @@ private fun DayCell(
 
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .height(52.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+        modifier = cellModifier,
         shape = RoundedCornerShape(9.dp),
         color = bgColor,
         border = BorderStroke(if (isPulsing) 2.dp else 1.5.dp, borderColor)
@@ -551,11 +565,11 @@ private fun DayCell(
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     dots.forEach { dotColor ->
-                        Surface(
-                            modifier = Modifier.size(4.dp),
-                            shape = CircleShape,
-                            color = dotColor
-                        ) {}
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(dotColor, CircleShape)
+                        )
                     }
                 }
             }
@@ -626,27 +640,24 @@ private fun MonthMemorialsCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${occ.memorial.emoji} ${occ.memorial.title}",
-                            color = palette.primaryText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${occ.memorial.emoji} ${occ.memorial.title}",
+                                color = palette.primaryText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (occ.memorial.isLunar) {
+                                    "${occ.memorial.shortLunarLabel} → ${occ.solarDate.formattedDDMM}"
+                                } else {
+                                    occ.memorial.shortLunarLabel
+                                },
+                                color = palette.subtleText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (occ.memorial.isLunar) {
-                                "${occ.memorial.shortLunarLabel} → ${occ.solarDate.formattedDDMM}"
-                            } else {
-                                occ.memorial.shortLunarLabel
-                            },
-                            color = palette.subtleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
                         Surface(
                             shape = RoundedCornerShape(5.dp),
                             color = when {
@@ -721,13 +732,13 @@ private fun SelectedDayDetailCard(
                         color = palette.primaryText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        textAlign = TextAlign.Center
                     )
                     Text(
                         text = if (dayItem.lunar.monthLength == 30) "Tháng đủ (30)" else "Tháng thiếu (29)",
                         color = palette.subtleText,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -742,9 +753,7 @@ private fun SelectedDayDetailCard(
                         modifier = Modifier.weight(1f),
                         color = palette.primaryText,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Surface(
@@ -986,16 +995,12 @@ private fun UpcomingEventsCard(
                                 text = row.title,
                                 color = palette.primaryText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 text = row.subtitle,
                                 color = palette.subtleText,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1022,11 +1027,11 @@ private fun UpcomingEventsCard(
 private fun LegendDot(color: Color, label: String) {
     val palette = LocalH2CalendarPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            modifier = Modifier.size(6.dp),
-            shape = CircleShape,
-            color = color
-        ) {}
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .background(color, CircleShape)
+        )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = label,
