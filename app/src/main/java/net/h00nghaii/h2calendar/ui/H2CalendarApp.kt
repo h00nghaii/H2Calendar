@@ -24,10 +24,14 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import net.h00nghaii.h2calendar.lunar.CalendarGridBuilder
 import net.h00nghaii.h2calendar.ui.screens.ConverterScreen
 import net.h00nghaii.h2calendar.ui.screens.MemorialsScreen
 import net.h00nghaii.h2calendar.ui.screens.MonthScreen
@@ -43,6 +47,16 @@ fun H2CalendarApp(
     val palette = LocalH2CalendarPalette.current
     val configuration = LocalConfiguration.current
     val isTablet = configuration.screenWidthDp >= 600
+
+    LaunchedEffect(appState.today) {
+        val cacheKey = "${appState.today.year}-${appState.today.formattedDDMMYYYY}"
+        if (!appState.yearCache.containsKey(cacheKey)) {
+            val built = withContext(Dispatchers.Default) {
+                CalendarGridBuilder.buildYear(appState.today.year, appState.today)
+            }
+            appState.yearCache[cacheKey] = built
+        }
+    }
 
     val tabs = listOf(
         AppTab.MONTH to Icons.Rounded.CalendarMonth,

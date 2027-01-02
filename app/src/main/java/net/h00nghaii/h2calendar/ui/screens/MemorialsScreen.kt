@@ -1,4 +1,4 @@
-﻿package net.h00nghaii.h2calendar.ui.screens
+package net.h00nghaii.h2calendar.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -107,16 +107,20 @@ fun MemorialsScreen(
     var showNotificationsDialog by remember { mutableStateOf(false) }
     var showExportImportDialog by remember { mutableStateOf(false) }
 
-    val baseList = if (showYearlyMode) {
-        MemorialCalculator.occurrences(appState.memorials, filterYear, appState.today)
-    } else {
-        MemorialCalculator.sortedUpcoming(appState.memorials, appState.today)
+    val baseList = remember(appState.memorials, showYearlyMode, filterYear, appState.today) {
+        if (showYearlyMode) {
+            MemorialCalculator.occurrences(appState.memorials, filterYear, appState.today)
+        } else {
+            MemorialCalculator.sortedUpcoming(appState.memorials, appState.today)
+        }
     }
 
-    val filteredList = if (selectedCategory != null) {
-        baseList.filter { it.memorial.category == selectedCategory }
-    } else {
-        baseList
+    val filteredList = remember(baseList, selectedCategory) {
+        if (selectedCategory != null) {
+            baseList.filter { it.memorial.category == selectedCategory }
+        } else {
+            baseList
+        }
     }
 
     Column(
@@ -141,9 +145,7 @@ fun MemorialsScreen(
                 Text(
                     text = "Lịch Âm & Dương · 1 lần, tuần, tháng, năm",
                     color = palette.subtleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -534,12 +536,10 @@ private fun MemorialOccurrenceCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "${memorial.emoji} ${memorial.title}",
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f),
                         color = palette.primaryText,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Surface(
@@ -567,18 +567,14 @@ private fun MemorialOccurrenceCard(
                 Text(
                     text = "${occurrence.solarDate.vietnameseWeekdayName}, ${occurrence.solarDate.formattedDDMMYYYY} · ${memorial.shortLunarLabel}",
                     color = palette.subtleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.bodySmall
                 )
 
                 if (memorial.note.isNotBlank()) {
                     Text(
                         text = memorial.note,
                         color = palette.mutedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }

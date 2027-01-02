@@ -1,4 +1,4 @@
-﻿package net.h00nghaii.h2calendar.ui.screens
+package net.h00nghaii.h2calendar.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -16,32 +16,53 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.h00nghaii.h2calendar.lunar.CalendarGridBuilder
 import net.h00nghaii.h2calendar.lunar.CalendarMonthModel
 import net.h00nghaii.h2calendar.lunar.Holiday
 import net.h00nghaii.h2calendar.ui.AppState
 import net.h00nghaii.h2calendar.ui.theme.AppDimensions
 import net.h00nghaii.h2calendar.ui.theme.LocalH2CalendarPalette
+
+private val WEEKDAY_LABELS = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
+
+private data class MiniCellDrawData(
+    val row: Int,
+    val col: Int,
+    val isToday: Boolean,
+    val solarLayout: TextLayoutResult,
+    val lunarLayout: TextLayoutResult
+)
 
 @Composable
 fun YearScreen(appState: AppState) {
@@ -52,11 +73,28 @@ fun YearScreen(appState: AppState) {
         configuration.screenWidthDp >= 600 -> 3
         else -> 2
     }
-    val months = appState.yearCache.getOrPut(appState.displayedYear.toString()) {
-        CalendarGridBuilder.buildYear(appState.displayedYear, appState.today)
+    val cacheKey = "${appState.displayedYear}-${appState.today.formattedDDMMYYYY}"
+    val months by produceState<List<CalendarMonthModel>>(
+        initialValue = appState.yearCache[cacheKey] ?: emptyList(),
+        key1 = cacheKey
+    ) {
+        val cached = appState.yearCache[cacheKey]
+        if (cached != null) {
+            value = cached
+        } else {
+            val built = withContext(Dispatchers.Default) {
+                CalendarGridBuilder.buildYear(appState.displayedYear, appState.today)
+            }
+            appState.yearCache[cacheKey] = built
+            value = built
+        }
+    }
+    val yearCanChi = remember(appState.displayedYear) {
+        CalendarGridBuilder.yearCanChiSummary(appState.displayedYear)
     }
     val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
+    val textMeasurer = rememberTextMeasurer(cacheSize = 256)
 
     Column(
         modifier = Modifier
@@ -79,7 +117,7 @@ fun YearScreen(appState: AppState) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = CalendarGridBuilder.yearCanChiSummary(appState.displayedYear),
+                    text = yearCanChi,
                     color = palette.subtleText,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium
@@ -131,6 +169,7 @@ fun YearScreen(appState: AppState) {
                 MiniMonthCard(
                     model = monthModel,
                     isCurrentMonth = isCurrentMonth,
+                    textMeasurer = textMeasurer,
                     onClick = { appState.jumpToMonth(monthModel.year, monthModel.month) }
                 )
             }
@@ -142,11 +181,13 @@ fun YearScreen(appState: AppState) {
 fun MiniMonthCard(
     model: CalendarMonthModel,
     isCurrentMonth: Boolean,
+    textMeasurer: TextMeasurer,
     onClick: () -> Unit
 ) {
     val palette = LocalH2CalendarPalette.current
-    val weekdayLabels = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-    val weeks = remember(model) { model.days.chunked(7) }
+    val baseLabelSmall = MaterialTheme.typography.labelSmall
+    val rowCount = remember(model) { (model.days.size + 6) / 7 }
+    val gridHeight = remember(rowCount) { (rowCount * 25 + (rowCount - 1).coerceAtLeast(0)).dp }
     val lunarRangeLabel = remember(model) {
         val first = model.days.firstOrNull { it.isInDisplayedMonth }?.lunar
         val last = model.days.lastOrNull { it.isInDisplayedMonth }?.lunar
@@ -193,7 +234,7 @@ fun MiniMonthCard(
                 Text(
                     text = lunarRangeLabel,
                     color = palette.subtleText,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = baseLabelSmall,
                     fontSize = AppDimensions.fontYearGridSolarDay
                 )
             }
@@ -202,12 +243,12 @@ fun MiniMonthCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start
             ) {
-                weekdayLabels.forEachIndexed { index, label ->
+                WEEKDAY_LABELS.forEachIndexed { index, label ->
                     Text(
                         text = label,
                         modifier = Modifier.weight(1f),
                         color = if (index == 6) palette.oceanBlueText else palette.subtleText,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = baseLabelSmall,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -215,75 +256,116 @@ fun MiniMonthCard(
                 }
             }
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                weeks.forEach { week ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { dayItem ->
-                            if (dayItem.isInDisplayedMonth) {
-                                val isMajorHoliday = dayItem.holidays.any {
-                                    it.kind == Holiday.Kind.LUNAR_MAJOR || it.kind == Holiday.Kind.SOLAR_PUBLIC
-                                }
-                                val solarColor = when {
-                                    dayItem.isToday -> Color.White
-                                    dayItem.isSunday || isMajorHoliday -> palette.oceanBlueText
-                                    else -> palette.primaryText
-                                }
-                                val lunarColor = when {
-                                    dayItem.isToday -> Color.White.copy(alpha = 0.95f)
-                                    dayItem.isFirstLunarDay || isMajorHoliday -> palette.oceanBlueText
-                                    dayItem.isFullMoon -> palette.moonGold
-                                    else -> palette.subtleText
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(gridHeight)
+                    .drawWithCache {
+                        val cellWidth = size.width / 7f
+                        val rowHeight = 25.dp.toPx()
+                        val rowGap = 1.dp.toPx()
+                        val cornerRadiusPx = 4.dp.toPx()
+                        val todayColor = palette.oceanBlue
+
+                        val solarBaseStyle = baseLabelSmall.copy(
+                            fontSize = AppDimensions.fontYearGridSolarDay,
+                            lineHeight = 10.sp
+                        )
+                        val lunarBaseStyle = baseLabelSmall.copy(
+                            fontSize = AppDimensions.fontYearGridLunarDay,
+                            lineHeight = 8.sp
+                        )
+
+                        val cells = ArrayList<MiniCellDrawData>(31)
+                        for (index in model.days.indices) {
+                            val dayItem = model.days[index]
+                            if (!dayItem.isInDisplayedMonth) continue
+
+                            val isMajorHoliday = dayItem.holidays.any {
+                                it.kind == Holiday.Kind.LUNAR_MAJOR || it.kind == Holiday.Kind.SOLAR_PUBLIC
+                            }
+                            val solarColor = when {
+                                dayItem.isToday -> Color.White
+                                dayItem.isSunday || isMajorHoliday -> palette.oceanBlueText
+                                else -> palette.primaryText
+                            }
+                            val lunarColor = when {
+                                dayItem.isToday -> Color.White.copy(alpha = 0.95f)
+                                dayItem.isFirstLunarDay || isMajorHoliday -> palette.oceanBlueText
+                                dayItem.isFullMoon -> palette.moonGold
+                                else -> palette.subtleText
+                            }
+
+                            val solarLayout = textMeasurer.measure(
+                                text = dayItem.solar.day.toString(),
+                                style = solarBaseStyle.copy(
+                                    color = solarColor,
+                                    fontWeight = if (dayItem.isToday) FontWeight.Bold else FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            val lunarLayout = textMeasurer.measure(
+                                text = dayItem.lunarCellLabel,
+                                style = lunarBaseStyle.copy(
+                                    color = lunarColor,
+                                    fontWeight = if (dayItem.isToday || dayItem.isFirstLunarDay || dayItem.isFullMoon) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Normal
+                                    }
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+
+                            cells.add(
+                                MiniCellDrawData(
+                                    row = index / 7,
+                                    col = index % 7,
+                                    isToday = dayItem.isToday,
+                                    solarLayout = solarLayout,
+                                    lunarLayout = lunarLayout
+                                )
+                            )
+                        }
+
+                        onDrawBehind {
+                            for (i in 0 until cells.size) {
+                                val cell = cells[i]
+                                val cellLeft = cell.col * cellWidth
+                                val cellTop = cell.row * (rowHeight + rowGap)
+
+                                if (cell.isToday) {
+                                    drawRoundRect(
+                                        color = todayColor,
+                                        topLeft = Offset(cellLeft, cellTop),
+                                        size = Size(cellWidth, rowHeight),
+                                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+                                    )
                                 }
 
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(25.dp),
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = if (dayItem.isToday) palette.oceanBlue else Color.Transparent
-                                ) {
-                                    Column(
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = dayItem.solar.day.toString(),
-                                            color = solarColor,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontSize = AppDimensions.fontYearGridSolarDay,
-                                            fontWeight = if (dayItem.isToday) FontWeight.Bold else FontWeight.SemiBold,
-                                            lineHeight = 10.sp
-                                        )
-                                        Text(
-                                            text = dayItem.lunarCellLabel,
-                                            color = lunarColor,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontSize = AppDimensions.fontYearGridLunarDay,
-                                            fontWeight = if (dayItem.isToday || dayItem.isFirstLunarDay || dayItem.isFullMoon) {
-                                                FontWeight.Bold
-                                            } else {
-                                                FontWeight.Normal
-                                            },
-                                            lineHeight = 8.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            } else {
-                                Spacer(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(25.dp)
+                                val totalTextHeight = cell.solarLayout.size.height + cell.lunarLayout.size.height
+                                val startY = cellTop + (rowHeight - totalTextHeight) / 2f
+
+                                drawText(
+                                    textLayoutResult = cell.solarLayout,
+                                    topLeft = Offset(
+                                        x = cellLeft + (cellWidth - cell.solarLayout.size.width) / 2f,
+                                        y = startY
+                                    )
+                                )
+                                drawText(
+                                    textLayoutResult = cell.lunarLayout,
+                                    topLeft = Offset(
+                                        x = cellLeft + (cellWidth - cell.lunarLayout.size.width) / 2f,
+                                        y = startY + cell.solarLayout.size.height
+                                    )
                                 )
                             }
                         }
                     }
-                }
-            }
+            )
         }
     }
 }

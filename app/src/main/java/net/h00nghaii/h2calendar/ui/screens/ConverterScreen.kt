@@ -1,4 +1,4 @@
-﻿package net.h00nghaii.h2calendar.ui.screens
+package net.h00nghaii.h2calendar.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -107,27 +107,36 @@ fun ConverterScreen(appState: AppState) {
         lunarDay = lunar.day
     }
 
-    val maxSolarDays = CalendarGridBuilder.daysInSolarMonth(solarYear, solarMonth)
+    val maxSolarDays = remember(solarYear, solarMonth) {
+        CalendarGridBuilder.daysInSolarMonth(solarYear, solarMonth)
+    }
     if (solarDay > maxSolarDays) solarDay = maxSolarDays
 
-    val leapMonthInLunarYear = VietnameseLunarCalendar.leapMonth(lunarYear)
+    val leapMonthInLunarYear = remember(lunarYear) {
+        VietnameseLunarCalendar.leapMonth(lunarYear)
+    }
     if (lunarIsLeap && leapMonthInLunarYear != lunarMonth) {
         lunarIsLeap = false
     }
-    var maxLunarDays = VietnameseLunarCalendar.daysInLunarMonth(lunarMonth, lunarYear, lunarIsLeap)
-    if (maxLunarDays <= 0) maxLunarDays = 29
+    val maxLunarDays = remember(lunarMonth, lunarYear, lunarIsLeap) {
+        VietnameseLunarCalendar.daysInLunarMonth(lunarMonth, lunarYear, lunarIsLeap).let {
+            if (it <= 0) 29 else it
+        }
+    }
     if (lunarDay > maxLunarDays) lunarDay = maxLunarDays
 
-    val resultSolar = if (isLunarToSolar) {
-        val converted = VietnameseLunarCalendar.lunarToSolar(
-            lunarDay.coerceIn(1, maxLunarDays),
-            lunarMonth,
-            lunarYear,
-            lunarIsLeap
-        )
-        if (converted.year == 0) appState.today else converted
-    } else {
-        SolarDate(solarDay.coerceIn(1, maxSolarDays), solarMonth, solarYear)
+    val resultSolar = remember(isLunarToSolar, lunarDay, lunarMonth, lunarYear, lunarIsLeap, maxLunarDays, solarDay, solarMonth, solarYear, maxSolarDays, appState.today) {
+        if (isLunarToSolar) {
+            val converted = VietnameseLunarCalendar.lunarToSolar(
+                lunarDay.coerceIn(1, maxLunarDays),
+                lunarMonth,
+                lunarYear,
+                lunarIsLeap
+            )
+            if (converted.year == 0) appState.today else converted
+        } else {
+            SolarDate(solarDay.coerceIn(1, maxSolarDays), solarMonth, solarYear)
+        }
     }
 
     val dayItem = remember(appState.today, resultSolar) {
@@ -615,9 +624,6 @@ fun SegmentedToggle(
                         color = if (!selectedRight) Color.White else palette.subtleText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -639,9 +645,6 @@ fun SegmentedToggle(
                         color = if (selectedRight) Color.White else palette.subtleText,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
                     )
                 }
